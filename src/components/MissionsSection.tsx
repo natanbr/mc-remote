@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { Section } from './Section';
+import { awaitSession, awaitsDesktop, missionSignature, sessionAwaited, type PendingSession } from './sessionAwait';
 import { MissionCard } from './MissionCard';
 import { useMissionCountdown } from './useMissionCountdown';
 import type { RemoteAction, RemoteMission } from '../types';
@@ -62,6 +64,24 @@ export function MissionsSection({
 
   const isAnyActive = morningMissionData.active || eveningMissionData.active;
 
+  // A session command waits for the desktop's new state, not only the send (sessionAwait.ts).
+  const signature = missionSignature(activeMission, morningMissionData.startedAt, eveningMissionData.startedAt);
+  const [pending, setPending] = useState<(PendingSession & { actionId: string }) | null>(null);
+  useEffect(() => {
+    if (!pending) return;
+    // Answered (the desktop's state changed): drop it now; else when the wait runs out.
+    const delay = pending.signature !== signature ? 0 : Math.max(0, pending.untilMs - Date.now());
+    const timer = setTimeout(() => setPending(null), delay);
+    return () => clearTimeout(timer);
+  }, [pending, signature]);
+  // The timer above ends the wait at SESSION_AWAIT_MS; render reads no clock.
+  const awaited = pending !== null && sessionAwaited(pending, signature, pending.untilMs - 1);
+  const sessionLoading = awaited ? new Set([...loadingActions, pending.actionId]) : loadingActions;
+  const sendAction = (action: RemoteAction, actionId: string) => {
+    if (awaitsDesktop(actionId)) setPending({ ...awaitSession(signature, Date.now()), actionId });
+    dispatchAction(action, actionId);
+  };
+
   return (
     <Section title="Missions">
       <div className="flex flex-col gap-4">
@@ -72,8 +92,8 @@ export function MissionsSection({
             attemptedToday={morningAttemptedToday}
             activeMission={activeMission}
             connected={connected}
-            loadingActions={loadingActions}
-            dispatchAction={dispatchAction}
+            loadingActions={sessionLoading}
+            dispatchAction={sendAction}
           />
         )}
         {(!isAnyActive || eveningMissionData.active) && (
@@ -83,8 +103,8 @@ export function MissionsSection({
             attemptedToday={eveningAttemptedToday}
             activeMission={activeMission}
             connected={connected}
-            loadingActions={loadingActions}
-            dispatchAction={dispatchAction}
+            loadingActions={sessionLoading}
+            dispatchAction={sendAction}
           />
         )}
       </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Play, RotateCcw, Square } from 'lucide-react';
 import type { RemoteAction, RemoteMission } from '../types';
 import { missionSessionAction } from './missionSessionAction';
+import { isSessionCommandId } from './sessionAwait';
 
 interface MissionSessionControlsProps {
   phase: RemoteMission['phase'];
@@ -87,6 +88,9 @@ export function MissionSessionControls({ phase, active, attemptedToday, activeMi
       )}
       {!connected && <p className="text-xs text-slate-500">Connect to the desktop to start or restart a session.</p>}
       {connected && activeMission === undefined && <p className="text-xs text-slate-500">Waiting for desktop mission state.</p>}
+      {connected && activeMission !== undefined && [...loadingActions].some(isSessionCommandId) && (
+        <p className="text-xs text-slate-500">Waiting for the desktop to confirm the last session command.</p>
+      )}
     </div>
   );
 }
