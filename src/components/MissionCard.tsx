@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { RemoteAction } from '../types';
 import { MissionSessionControls } from './MissionSessionControls';
+import { MISSION_TIME_STEPS } from './missionTimeSteps';
 
 const ICON_MAP: Record<string, string> = {
   Shirt:         '👕',
@@ -77,7 +78,6 @@ export function MissionCard({ mission, countdown, attemptedToday, activeMission,
         cardBg: 'bg-gradient-to-br from-amber-50 to-orange-100/50 border-amber-200/50 shadow-amber-100/10',
         titleColor: 'text-amber-800',
         btnStartBg: 'bg-amber-500 active:bg-amber-600 text-white',
-        btnTimeBg: 'bg-amber-100/60 text-amber-800 hover:bg-amber-200/60 border-amber-200/30',
         accentColor: 'text-amber-600',
         pulseDot: 'bg-amber-500',
       }
@@ -85,7 +85,6 @@ export function MissionCard({ mission, countdown, attemptedToday, activeMission,
         cardBg: 'bg-gradient-to-br from-indigo-50 to-purple-100/50 border-indigo-200/50 shadow-indigo-100/10',
         titleColor: 'text-indigo-800',
         btnStartBg: 'bg-indigo-600 active:bg-indigo-700 text-white',
-        btnTimeBg: 'bg-indigo-100/60 text-indigo-800 hover:bg-indigo-200/60 border-indigo-200/30',
         accentColor: 'text-indigo-600',
         pulseDot: 'bg-indigo-600',
       };
@@ -149,48 +148,18 @@ export function MissionCard({ mission, countdown, attemptedToday, activeMission,
         />
         {isActive && (
           <>
-            {/* Time Adjustment Controls */}
-            <div className="grid grid-cols-2 gap-2 bg-white/40 p-1.5 rounded-xl border border-white/50">
-              <div className="grid grid-cols-3 gap-1">
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: 1 }, `${targetPhase}-time-1`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
+            {/* Time Adjustment Controls: minus left, plus right (missionTimeSteps.ts) */}
+            <div className="grid grid-cols-6 gap-1 bg-white/40 p-1.5 rounded-xl border border-white/50">
+              {MISSION_TIME_STEPS.map(step => (
+                <button
+                  key={step.idSuffix}
+                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: step.delta }, `${targetPhase}-time-${step.idSuffix}`)}
+                  aria-label={`${step.delta < 0 ? 'Remove' : 'Add'} ${Math.abs(step.delta)} minute${Math.abs(step.delta) === 1 ? '' : 's'}`}
+                  className={`py-1 px-0.5 rounded-lg text-[10px] font-black border transition-all active:scale-[0.95] ${step.className}`}
                 >
-                  +1m
+                  {step.label}
                 </button>
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: 5 }, `${targetPhase}-time-5`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
-                >
-                  +5m
-                </button>
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: 10 }, `${targetPhase}-time-10`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
-                >
-                  +10m
-                </button>
-              </div>
-              <div className="grid grid-cols-3 gap-1">
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: -1 }, `${targetPhase}-time-neg1`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
-                >
-                  -1m
-                </button>
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: -5 }, `${targetPhase}-time-neg5`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
-                >
-                  -5m
-                </button>
-                <button 
-                  onClick={() => dispatchAction({ type: 'ADJUST_MISSION_END', missionPhase: targetPhase, deltaMinutes: -10 }, `${targetPhase}-time-neg10`)} 
-                  className={`py-1 px-0.5 rounded-lg text-[9px] font-black border transition-all active:scale-[0.95] ${theme.btnTimeBg}`}
-                >
-                  -10m
-                </button>
-              </div>
+              ))}
             </div>
 
             {/* Whining Button */}
